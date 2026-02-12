@@ -1,0 +1,65 @@
+# ============================================
+# OpenClaw Docker Compose 配置
+# ============================================
+# 支持多种部署模式：
+# - 基础模式：仅 OpenClaw
+# - 完整模式：OpenClaw + Ollama
+# - 开发模式：挂载本地文件
+# ============================================
+
+services:
+  # ========================================
+  # 基础模式：仅 OpenClaw
+  # ========================================
+  openclaw:
+    image: openclaw:latest
+    container_name: openclaw
+    restart: unless-stopped
+    ports:
+      - "18789:18789"
+    volumes:
+      # 配置文件 (必需)
+      - ./config:/home/openclaw/.openclaw:ro
+      # 工作区 (必需)
+      - ./workspace:/home/openclaw/.openclaw/workspace
+      # 扩展插件
+      - ./extensions:/home/openclaw/.openclaw/extensions
+      # 媒体文件
+      - ./media:/home/openclaw/.openclaw/media
+    environment:
+      - NODE_ENV=production
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:18789/api/status"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # ========================================
+  # 完整模式：OpenClaw + Ollama (可选)
+  # ========================================
+  ollama:
+    image: ollama/ollama:latest
+    container_name: openclaw-ollama
+    restart: unless-stopped
+    ports:
+      - "11434:11434"
+    volumes:
+      - ./ollama:/root/.ollama
+    environment:
+      - OLLAMA_GPU_ENABLED=false
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+    profiles:
+      - full
+
+  # ========================================
+  # 网络配置
+  # ========================================
+networks:
+  default:
+    driver: bridge

@@ -1,0 +1,39 @@
+# ============================================
+# OpenClaw Docker Compose - 开发模式
+# ============================================
+# 特点：挂载本地文件，开发调试更方便
+# ============================================
+
+services:
+  openclaw:
+    image: openclaw:dev
+    container_name: openclaw-dev
+    restart: unless-stopped
+    ports:
+      - "18789:18789"
+    volumes:
+      # 挂载当前配置
+      - ../config:/home/openclaw/.openclaw:ro
+      # 挂载本地工作区
+      - ../workspace:/home/openclaw/.openclaw/workspace
+      # 挂载扩展
+      - ../extensions:/home/openclaw/.openclaw/extensions
+      # 挂载媒体
+      - ../media:/home/openclaw/.openclaw/media
+      # 挂载 .ollama (如需)
+      - ../.ollama:/home/openclaw/.ollama
+    environment:
+      - NODE_ENV=development
+      - LOG_LEVEL=debug
+    command: ["sh", "-c", "sleep 5 && openclaw start --port 18789 --bind 0.0.0.0"]
+
+  ollama:
+    image: ollama/ollama:latest
+    container_name: openclaw-ollama-dev
+    restart: unless-stopped
+    ports:
+      - "11434:11434"
+    volumes:
+      - ../.ollama:/root/.ollama
+    environment:
+      - OLLAMA_GPU_ENABLED=false

@@ -1,0 +1,40 @@
+# ============================================
+# OpenClaw Docker Compose - 使用 GitHub 镜像
+# ============================================
+
+services:
+  # 基础模式：仅 OpenClaw
+  openclaw:
+    image: ghcr.io/${{ github.repository }}:latest
+    container_name: openclaw
+    restart: unless-stopped
+    ports:
+      - "18789:18789"
+    volumes:
+      - ./config:/home/node/.openclaw:ro
+      - ./workspace:/home/node/.openclaw/workspace
+      - ./extensions:/home/node/.openclaw/extensions
+      - ./media:/home/node/.openclaw/media
+    environment:
+      - NODE_ENV=production
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:18789/api/status"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # 完整模式：OpenClaw + Ollama
+  ollama:
+    image: ollama/ollama:latest
+    container_name: openclaw-ollama
+    restart: unless-stopped
+    ports:
+      - "11434:11434"
+    volumes:
+      - ./ollama:/root/.ollama
+    environment:
+      - OLLAMA_GPU_ENABLED=false
+
+networks:
+  default:
+    driver: bridge
